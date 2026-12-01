@@ -1,0 +1,6 @@
+{
+  "name": "allowed-sources-action",
+  "private": true,
+  "type": "module",
+  "license": "MIT"
+}

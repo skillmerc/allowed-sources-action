@@ -1,0 +1,41 @@
+# Allowed Sources Check. Made by SKILLMERC. Not made or endorsed by Shopify.
+# Runs the bundled command line (bin/allowed-sources.mjs) with --check, so a build stops when a host found in the
+# extension files is missing from the [network_access] block in shopify.app.toml. Needs Node 18 or later on the
+# runner (GitHub-hosted runners have it). Makes no network request.
+name: Allowed Sources Check
+description: Fails a build when a host your extension files use is missing from network_access in shopify.app.toml.
+author: SKILLMERC
+branding:
+  icon: shield
+  color: purple
+inputs:
+  path:
+    description: The app folder or its extensions folder to read.
+    required: false
+    default: "."
+  toml:
+    description: Path to shopify.app.toml. Left empty, the tool looks in and above the folder.
+    required: false
+    default: ""
+  fail-on-missing:
+    description: When "true", the step fails if anything found is missing from your list. When "false", it prints the comparison only.
+    required: false
+    default: "true"
+runs:
+  using: composite
+  steps:
+    - name: Check network_access
+      shell: bash
+      env:
+        AS_PATH: ${{ inputs.path }}
+        AS_TOML: ${{ inputs.toml }}
+        AS_FAIL: ${{ inputs.fail-on-missing }}
+      run: |
+        args=("$AS_PATH" --check)
+        if [ -n "$AS_TOML" ]; then args+=(--toml "$AS_TOML"); fi
+        set +e
+        node "$GITHUB_ACTION_PATH/bin/allowed-sources.mjs" "${args[@]}"
+        code=$?
+        set -e
+        if [ "$code" = "1" ] && [ "$AS_FAIL" != "true" ]; then echo "Something is missing from your list. fail-on-missing is false, so this step passes."; exit 0; fi
+        exit "$code"
